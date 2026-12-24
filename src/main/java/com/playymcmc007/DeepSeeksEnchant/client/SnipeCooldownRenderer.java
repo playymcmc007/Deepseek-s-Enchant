@@ -1,86 +1,59 @@
 package com.playymcmc007.DeepSeeksEnchant.client;
 
-import com.mojang.blaze3d.platform.Window;
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
+import com.playymcmc007.DeepSeeksEnchant.util.StackData;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-import java.util.Map;
-
-@Mod.EventBusSubscriber(value = Dist.CLIENT)
+/**
+ * 1.21 的 HUD 改由 LayeredDraw 图层渲染：在快捷栏之上注册一个自定义图层，
+ * 每帧根据主手武器的 CUSTOM_DATA（CooldownEndTick / CooldownTicks）绘制冷却遮罩与倒计时。
+ */
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID, value = Dist.CLIENT)
 public class SnipeCooldownRenderer {
     private static final int COOLDOWN_COLOR = 0x8047FF47;
-    private static ItemStack lastCoolingWeapon = null;
+    private static final ResourceLocation LAYER_ID =
+            ResourceLocation.fromNamespaceAndPath(DeepSeeksEnchant.MOD_ID, "snipe_cooldown");
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
-            if (!EnchantmentToggleConfig.SNIPE_ENABLED.get()) {
-                lastCoolingWeapon = null;
-                return;
-            }
-            Player player = Minecraft.getInstance().player;
-            if (player == null) return;
-
-            ItemStack weapon = player.getMainHandItem();
-            CompoundTag tag = weapon.getTag();
-            if (tag != null && tag.contains("CooldownEndTick")) {
-                lastCoolingWeapon = weapon;
-            } else if (weapon.equals(lastCoolingWeapon)) {
-                lastCoolingWeapon = null;
-            }
-        }
+    public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.HOTBAR, LAYER_ID, SnipeCooldownRenderer::renderCooldown);
     }
 
-    @SubscribeEvent
-    public static void onPreRender(RenderGuiOverlayEvent.Pre event) {
-        if (!EnchantmentToggleConfig.SNIPE_ENABLED.get()) {
-            lastCoolingWeapon = null;
-            return;
-        }
-        if (event.getOverlay().id() == VanillaGuiOverlay.HOTBAR.id() &&
-                lastCoolingWeapon != null) {
-        }
-    }
-    @SubscribeEvent
-    public static void onPostRender(RenderGuiOverlayEvent.Post event) {
-        if (Minecraft.getInstance().isPaused() ||
-                event.getOverlay().id() != VanillaGuiOverlay.HOTBAR.id()) {
+    private static void renderCooldown(GuiGraphics gui, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isPaused() || !EnchantmentToggleConfig.SNIPE_ENABLED.get()) {
             return;
         }
 
-        Player player = Minecraft.getInstance().player;
-        if (player == null) return;
+        Player player = mc.player;
+        if (player == null) {
+            return;
+        }
 
         ItemStack currentWeapon = player.getMainHandItem();
         if (currentWeapon.isEmpty()) {
-            lastCoolingWeapon = null;
             return;
         }
 
-        if (lastCoolingWeapon == null || !ItemStack.matches(currentWeapon, lastCoolingWeapon)) {
-            lastCoolingWeapon = null;
-            return;
-        }
-
-        CompoundTag tag = lastCoolingWeapon.getTag();
-        if (tag == null || !tag.contains("CooldownEndTick") || !tag.contains("CooldownTicks")) {
-            lastCoolingWeapon = null;
+        CompoundTag tag = StackData.get(currentWeapon);
+        if (!tag.contains("CooldownEndTick") || !tag.contains("CooldownTicks")) {
             return;
         }
 
         long remainingTicks = tag.getLong("CooldownEndTick") - player.level().getGameTime();
         if (remainingTicks <= 0) {
-            lastCoolingWeapon = null;
             return;
         }
 
@@ -88,20 +61,16 @@ public class SnipeCooldownRenderer {
         float progress = totalTicks > 0 ? (float) remainingTicks / totalTicks : 0f;
 
         String text = String.format("%.1fs", remainingTicks / 20f);
-        renderCustomOverlay(event.getGuiGraphics(), event.getWindow(), progress, text);
+        renderCustomOverlay(gui, player, progress, text);
     }
 
-
-    private static void renderCustomOverlay(GuiGraphics gui, Window window, float progress, String text) {
-
-        Minecraft mc = Minecraft.getInstance();
-        Player player = mc.player;
-        if (player == null) return;
-
+    private static void renderCustomOverlay(GuiGraphics gui, Player player, float progress, String text) {
         int hotbarWidth = 182;
         int hotbarHeight = 22;
-        int hotbarX = (window.getGuiScaledWidth() - hotbarWidth) / 2;
-        int hotbarY = window.getGuiScaledHeight() - hotbarHeight;
+        int guiWidth = gui.guiWidth();
+        int guiHeight = gui.guiHeight();
+        int hotbarX = (guiWidth - hotbarWidth) / 2;
+        int hotbarY = guiHeight - hotbarHeight;
 
         int slotSize = 20;
         int selectedSlot = player.getInventory().selected;
@@ -118,15 +87,14 @@ public class SnipeCooldownRenderer {
                 COOLDOWN_COLOR
         );
 
-        renderCrosshairText(gui, window, text);
-
+        renderCrosshairText(gui, guiWidth, guiHeight, text);
     }
 
-    private static void renderCrosshairText(GuiGraphics gui, Window window, String text) {
+    private static void renderCrosshairText(GuiGraphics gui, int guiWidth, int guiHeight, String text) {
         Minecraft mc = Minecraft.getInstance();
 
-        int centerX = window.getGuiScaledWidth() / 2;
-        int centerY = window.getGuiScaledHeight() / 2;
+        int centerX = guiWidth / 2;
+        int centerY = guiHeight / 2;
 
         int textX = centerX - mc.font.width(text) / 2;
         int textY = centerY + 20;
@@ -145,15 +113,5 @@ public class SnipeCooldownRenderer {
                 0xFFFFFF,
                 false
         );
-    }
-    @SubscribeEvent
-    public static void onHotbarChange(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player == Minecraft.getInstance().player) {
-            ItemStack newWeapon = event.player.getMainHandItem();
-
-            if (lastCoolingWeapon != null && !ItemStack.matches(newWeapon, lastCoolingWeapon)) {
-                lastCoolingWeapon = null;
-            }
-        }
     }
 }

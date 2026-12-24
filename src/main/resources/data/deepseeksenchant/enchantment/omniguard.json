@@ -1,0 +1,22 @@
+{
+  "description": {
+    "translate": "enchantment.deepseeksenchant.omniguard"
+  },
+  "supported_items": "#deepseeksenchant:enchantable/shield",
+  "primary_items": "#deepseeksenchant:enchantable/shield",
+  "weight": 1,
+  "max_level": 1,
+  "min_cost": {
+    "base": 35,
+    "per_level_above_first": 0
+  },
+  "max_cost": {
+    "base": 40,
+    "per_level_above_first": 0
+  },
+  "anvil_cost": 8,
+  "slots": [
+    "offhand",
+    "mainhand"
+  ]
+}

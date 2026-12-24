@@ -1,11 +1,11 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.enchantment.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -13,44 +13,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.LargeFireball;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-@Mod.EventBusSubscriber
-public class GrenadierEnchantment extends Enchantment {
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class GrenadierEnchantment {
     private static final int COOLDOWN_TICKS = 20;
-
-    public GrenadierEnchantment() {
-        super(Rarity.RARE, EnchantmentCategory.ARMOR, new EquipmentSlot[]{EquipmentSlot.CHEST});
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 3;
-    }
-
-    @Override
-    public int getMinCost(int level) {
-        return 20 + (level - 1) * 15;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return this.getMinCost(level) + 10;
-    }
-
-    @Override
-    protected boolean checkCompatibility(Enchantment other) {
-        if (other instanceof ProtectionEnchantment prot) {
-            return prot.type != ProtectionEnchantment.Type.EXPLOSION &&
-                    prot.type != ProtectionEnchantment.Type.FIRE;
-        }
-        if (other instanceof ThornsEnchantment) {
-            return false;
-        }
-        return super.checkCompatibility(other);
-    }
 
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
@@ -59,7 +28,7 @@ public class GrenadierEnchantment extends Enchantment {
         }
         Player player = event.getEntity();
         ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        int level = chestplate.getEnchantmentLevel(ModEnchantments.GRENADIER.get());
+        int level = ModEnchantments.level(chestplate, ModEnchantments.GRENADIER);
 
         if (level <= 0) return;
 
@@ -161,12 +130,14 @@ public class GrenadierEnchantment extends Enchantment {
         double randomOffsetY = isBurstShot ? (world.random.nextDouble() * 0.2 * (shotIndex % 3)) : 0;
         double randomOffsetZ = isBurstShot ? (world.random.nextDouble() - 0.5) * spreadFactor * (shotIndex % 2 == 1 ? 1 : -1) : 0;
 
+        double accelX = look.x * speed + randomOffsetX;
+        double accelY = look.y * speed + randomOffsetY;
+        double accelZ = look.z * speed + randomOffsetZ;
+
         LargeFireball fireball = new LargeFireball(
                 world,
                 player,
-                look.x * speed + randomOffsetX,
-                look.y * speed + randomOffsetY,
-                look.z * speed + randomOffsetZ,
+                new Vec3(accelX, accelY, accelZ),
                 level + 1
         ) {
             @Override
@@ -174,6 +145,9 @@ public class GrenadierEnchantment extends Enchantment {
                 return false;
             }
         };
+
+        // 1.21 的构造器会按 accelerationPower 归一化方向，这里还原旧版的绝对加速度
+        fireball.setDeltaMovement(accelX, accelY, accelZ);
 
         double forwardOffset = 0.5 + (isBurstShot ? shotIndex * 0.1 : 0);
         fireball.setPos(

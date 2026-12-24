@@ -1,5 +1,6 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.ChaosDamageConfig;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import net.minecraft.ChatFormatting;
@@ -8,54 +9,31 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-public class ChaosDamageEnchantment extends Enchantment {
+/**
+ * 1.21 附魔已数据驱动，附魔本体不再由类定义；这里只保留攻击命中后的混乱伤害逻辑。
+ */
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class ChaosDamageEnchantment {
     private static final Random RANDOM = new Random();
 
-    @Override
-    public int getMinCost(int level) {
-        return 20 + (level - 1) * 2;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return getMinCost(level) + 2;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 2;
-    }
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
-
-    @Override
-    protected boolean checkCompatibility(Enchantment other) {
-        if (other.equals(new ResourceLocation("deepseeksenchant", "snipe"))
-        || other.equals(new ResourceLocation("deepseeksenchant", "pure_chaos_damage"))) {
-            return false;
-        }
-        return super.checkCompatibility(other);
+    private ChaosDamageEnchantment() {
     }
 
     private static List<ResourceKey<DamageType>> getAllDamageTypes(RegistryAccess registryAccess) {
@@ -112,42 +90,44 @@ public class ChaosDamageEnchantment extends Enchantment {
             DamageTypes.WITHER_SKULL
     };
 
-    public ChaosDamageEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-    }
-
-    private float getBaseDamage(LivingEntity attacker, LivingEntity target, int level) {
+    private static float getBaseDamage(LivingEntity attacker, LivingEntity target, int level) {
 
         return (float)attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
     }
 
-    @Override
-    public void doPostAttack(LivingEntity attacker, Entity target, int level) {
+    @SubscribeEvent
+    public static void onLivingDamagePost(LivingDamageEvent.Post event) {
         if (!EnchantmentToggleConfig.CHAOS_DAMAGE_ENABLED.get()) {
             return;
         }
-        if (!(attacker instanceof ServerPlayer attackingPlayer)) {
+        DamageSource source = event.getSource();
+        // 只处理玩家近战直接造成的伤害；混乱伤害本身是间接伤害源，不会重复进入这里
+        if (!(source.getDirectEntity() instanceof ServerPlayer attackingPlayer)) {
+            return;
+        }
+        if (attackingPlayer.level().isClientSide()) {
             return;
         }
 
-        if (!(target instanceof LivingEntity livingTarget)) return;
+        LivingEntity livingTarget = event.getEntity();
 
-        ItemStack weapon = attacker.getMainHandItem();
-        if (!weapon.isEnchanted() ||
-                EnchantmentHelper.getItemEnchantmentLevel(this, weapon) <= 0) {
+        ItemStack weapon = attackingPlayer.getMainHandItem();
+        if (!weapon.isEnchanted()) {
+            return;
+        }
+        int enchantLevel = ModEnchantments.level(weapon, ModEnchantments.CHAOS_DAMAGE);
+        if (enchantLevel <= 0) {
             return;
         }
         java.util.Map<ResourceKey<DamageType>, Integer> damageTypeCounts = new java.util.HashMap<>();
-        float damageAmount = getBaseDamage(attacker, livingTarget, level);
+        float damageAmount = getBaseDamage(attackingPlayer, livingTarget, enchantLevel);
         int points = (int) damageAmount;
 
-        int enchantLevel = EnchantmentHelper.getItemEnchantmentLevel(this, weapon);
         for (int i = 0; i < points; i++) {
             ResourceKey<DamageType> randomDamageType = enchantLevel == 1
                     ? getVanillaRandomDamageType()  // Ⅰ级用原版
-                    : getAllRandomDamageType(attacker.level().registryAccess()); // Ⅱ级用全部
-            System.out.println(createDamageSource(attacker.level(), attacker, randomDamageType));
-            target.hurt(createDamageSource(attacker.level(), attacker, randomDamageType), 1.0F);
+                    : getAllRandomDamageType(attackingPlayer.level().registryAccess()); // Ⅱ级用全部
+            livingTarget.hurt(createDamageSource(attackingPlayer.level(), attackingPlayer, randomDamageType), 1.0F);
             damageTypeCounts.merge(randomDamageType, 1, Integer::sum);
         }
         if (ChaosDamageConfig.shouldShowDamageMessages()) {
@@ -159,14 +139,14 @@ public class ChaosDamageEnchantment extends Enchantment {
 
             damageTypeCounts.forEach((type, count) -> {
                 ResourceLocation id = type.location();
-                String source = id.getNamespace();
+                String source1 = id.getNamespace();
                 String typeName = id.getPath();
 
                 String prefix = Component.translatable(
-                        source.equals("minecraft") ?
+                        source1.equals("minecraft") ?
                                 "message.deepseeksenchant.source.vanilla" :
                                 "message.deepseeksenchant.source.mod",
-                        source.equals("minecraft") ? "" : source
+                        source1.equals("minecraft") ? "" : source1
                 ).getString();
 
                 msg.append(Component.translatable(
@@ -176,17 +156,17 @@ public class ChaosDamageEnchantment extends Enchantment {
                         count
                 ).getString()).append("\n");
 
-                sourceCounts.merge(source, 1, Integer::sum);
+                sourceCounts.merge(source1, 1, Integer::sum);
             });
 
             StringBuilder sourceStats = new StringBuilder(
                     Component.translatable("message.deepseeksenchant.chaos_damage.sources_header")
                             .withStyle(ChatFormatting.GREEN).getString());
 
-            sourceCounts.forEach((source, count) -> {
-                String color = source.equals("minecraft") ? "§b" : "§d";
+            sourceCounts.forEach((source1, count) -> {
+                String color = source1.equals("minecraft") ? "§b" : "§d";
                 sourceStats.append(color)
-                        .append(source)
+                        .append(source1)
                         .append("×")
                         .append(count)
                         .append(" §7| ");
@@ -206,17 +186,21 @@ public class ChaosDamageEnchantment extends Enchantment {
         }
     }
 
-    private ResourceKey<DamageType> getVanillaRandomDamageType() {
+    private static ResourceKey<DamageType> getVanillaRandomDamageType() {
         return DAMAGE_TYPE_KEYS[RANDOM.nextInt(DAMAGE_TYPE_KEYS.length)];
     }
 
-    private ResourceKey<DamageType> getAllRandomDamageType(RegistryAccess registryAccess) {
+    private static ResourceKey<DamageType> getAllRandomDamageType(RegistryAccess registryAccess) {
         List<ResourceKey<DamageType>> damageTypes = getAllDamageTypes(registryAccess);
         return damageTypes.get(RANDOM.nextInt(damageTypes.size()));
     }
 
-    private DamageSource createDamageSource(Level level, LivingEntity attacker, ResourceKey<DamageType> damageTypeKey) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageTypeKey), attacker);
+    private static DamageSource createDamageSource(Level level, LivingEntity attacker, ResourceKey<DamageType> damageTypeKey) {
+        // directEntity 传 null：混乱伤害属于间接伤害，避免再次命中本监听器造成递归
+        return new DamageSource(
+                level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageTypeKey),
+                null,
+                attacker);
     }
 
 }

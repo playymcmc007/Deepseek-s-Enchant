@@ -1,63 +1,26 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.Level;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
-@Mod.EventBusSubscriber
-public class Berserk_ChopEnchantment extends Enchantment {
-    private static final EnchantmentCategory AXE_ONLY = EnchantmentCategory.create(
-            "AXE_ONLY",
-            item -> item instanceof AxeItem
-    );
-    public Berserk_ChopEnchantment() {
-        super(Rarity.VERY_RARE, AXE_ONLY, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-    }
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class Berserk_ChopEnchantment {
 
-    @Override
-    public int getMinLevel() {
-        return 1;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 1;
-    }
-
-    @Override
-    public int getMinCost(int level) {
-        return 32;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return 37;
-    }
-
-    @Override
-    public boolean canEnchant(ItemStack stack) {
-        return stack.getItem() instanceof AxeItem;
-    }
-
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
+    private Berserk_ChopEnchantment() {
     }
 
     @SubscribeEvent
@@ -74,7 +37,7 @@ public class Berserk_ChopEnchantment extends Enchantment {
         if (!player.onGround()) return;
 
         ItemStack weapon = player.getMainHandItem();
-        if (weapon.getEnchantmentLevel(ModEnchantments.BERSERK_CHOP.get()) <= 0) return;
+        if (ModEnchantments.level(weapon, ModEnchantments.BERSERK_CHOP) <= 0) return;
         if (player.getAttackStrengthScale(1.0F) < 0.9F) return;
 
         Level level = player.level();
@@ -86,7 +49,7 @@ public class Berserk_ChopEnchantment extends Enchantment {
 
         DamageSource damageSource = player.damageSources().playerAttack(player);
         float baseDamage = 9.0f;
-        int enchantLevel = weapon.getEnchantmentLevel(ModEnchantments.BERSERK_CHOP.get());
+        int enchantLevel = ModEnchantments.level(weapon, ModEnchantments.BERSERK_CHOP);
 
         double range = 5.0;
         double step = 0.5;

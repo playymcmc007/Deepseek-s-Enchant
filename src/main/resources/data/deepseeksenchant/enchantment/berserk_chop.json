@@ -1,0 +1,21 @@
+{
+  "description": {
+    "translate": "enchantment.deepseeksenchant.berserk_chop"
+  },
+  "supported_items": "#deepseeksenchant:enchantable/axe",
+  "primary_items": "#deepseeksenchant:enchantable/axe",
+  "weight": 1,
+  "max_level": 1,
+  "min_cost": {
+    "base": 32,
+    "per_level_above_first": 0
+  },
+  "max_cost": {
+    "base": 37,
+    "per_level_above_first": 0
+  },
+  "anvil_cost": 8,
+  "slots": [
+    "mainhand"
+  ]
+}

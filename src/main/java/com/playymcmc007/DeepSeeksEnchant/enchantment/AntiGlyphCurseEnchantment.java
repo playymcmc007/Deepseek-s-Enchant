@@ -1,44 +1,39 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.client.AntiGlyphStateHandler;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-@Mod.EventBusSubscriber(modid = "deepseeksenchant", value = Dist.CLIENT)
-public class AntiGlyphCurseEnchantment extends Enchantment {
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID, value = Dist.CLIENT)
+public final class AntiGlyphCurseEnchantment {
 
-    public AntiGlyphCurseEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.ARMOR_CHEST, new EquipmentSlot[]{EquipmentSlot.CHEST});
-    }
-
-    @Override
-    public boolean isCurse() {
-        return true;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 1;
+    private AntiGlyphCurseEnchantment() {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player != null) {
-            boolean hasEnchant = EnchantmentHelper.getEnchantmentLevel(
-                    ModEnchantments.ANTI_GLYPH.get(),
-                    event.player
-            ) > 0;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (player != null) {
+            boolean hasEnchant = hasAntiGlyph(player);
             AntiGlyphStateHandler.updateState(hasEnchant);
         }
+    }
+
+    /** 1.21 没有按附魔键读取生物附魔等级的等价方法，这里逐装备槽位检查。 */
+    private static boolean hasAntiGlyph(Player player) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (ModEnchantments.level(player.getItemBySlot(slot), ModEnchantments.ANTI_GLYPH) > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SubscribeEvent

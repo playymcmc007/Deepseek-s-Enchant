@@ -1,23 +1,25 @@
 package com.playymcmc007.DeepSeeksEnchant.client;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import com.playymcmc007.DeepSeeksEnchant.enchantment.ModEnchantments;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraftforge.client.event.*;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.*;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.Random;
 
-@Mod.EventBusSubscriber(modid = "deepseeksenchant", bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID, value = Dist.CLIENT)
 public class IlliteracyEffectHandler {
     private static final Random RANDOM = new Random();
 
@@ -26,7 +28,7 @@ public class IlliteracyEffectHandler {
             return false;
         }
         ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
-        return EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.ILLITERACY.get(), helmet) > 0;
+        return ModEnchantments.level(helmet, ModEnchantments.ILLITERACY) > 0;
     }
 
     private static Component obfuscateText(Component original) {
@@ -97,12 +99,12 @@ public class IlliteracyEffectHandler {
         }
     }
 
-    //屏蔽快捷栏物品名字
+    //屏蔽快捷栏物品名字（1.21 用 RenderGuiLayerEvent 取代 RenderGuiOverlayEvent）
     @SubscribeEvent
-    public static void cancelItemNameRender(RenderGuiOverlayEvent.Pre event) {
+    public static void cancelItemNameRender(RenderGuiLayerEvent.Pre event) {
         Player player = Minecraft.getInstance().player;
         if (hasIlliteracyCurse(player) && EnchantmentToggleConfig.ILLITERACY_ENABLED.get()
-                && event.getOverlay() == VanillaGuiOverlay.ITEM_NAME.type()) {
+                && event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME)) {
             event.setCanceled(true);
         }
     }

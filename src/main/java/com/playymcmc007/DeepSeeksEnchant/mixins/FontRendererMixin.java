@@ -3,7 +3,6 @@ package com.playymcmc007.DeepSeeksEnchant.mixins;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.playymcmc007.DeepSeeksEnchant.client.AntiGlyphStateHandler;
-import com.playymcmc007.DeepSeeksEnchant.enchantment.AntiGlyphCurseEnchantment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;

@@ -1,21 +1,22 @@
 package com.playymcmc007.DeepSeeksEnchant.events;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import com.playymcmc007.DeepSeeksEnchant.enchantment.ModEnchantments;
 import com.playymcmc007.DeepSeeksEnchant.enchantment.OmniGuardEnchantment;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
-@Mod.EventBusSubscriber(modid = "deepseeksenchant")
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
 public class ShieldEventHandler {
 
     @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingHurt(LivingIncomingDamageEvent event) {
         if (!EnchantmentToggleConfig.OMNIGUARD_ENABLED.get()) {
             return;
         }        if (event.getEntity().isBlocking()) {
@@ -25,13 +26,12 @@ public class ShieldEventHandler {
                     source.is(DamageTypes.MOB_PROJECTILE)){
 
                 ItemStack shield = event.getEntity().getUseItem();
-                int level = EnchantmentHelper.getItemEnchantmentLevel(ModEnchantments.OMNIGUARD.get(), shield);
+                int level = ModEnchantments.level(shield, ModEnchantments.OMNIGUARD);
 
                 if (level > 0) {
                     event.setAmount(event.getAmount() * 0.3f);
                     int damage = (int)(event.getAmount() * OmniGuardEnchantment.getDurabilityMultiplier());
-                    shield.hurtAndBreak(damage, event.getEntity(),
-                            e -> e.broadcastBreakEvent(e.getUsedItemHand()));
+                    shield.hurtAndBreak(damage, event.getEntity(), EquipmentSlot.MAINHAND);
                 }
             }
         }

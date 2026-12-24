@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "deepseeksenchant:chaos_damage",
+    "deepseeksenchant:pure_chaos_damage",
+    "deepseeksenchant:dance_dance_revolution",
+    "deepseeksenchant:berserk_chop",
+    "deepseeksenchant:grenadier",
+    "deepseeksenchant:blood_feeding",
+    "deepseeksenchant:iron_head",
+    "deepseeksenchant:illiteracy_curse",
+    "deepseeksenchant:visual_impairment_curse",
+    "deepseeksenchant:strange_noises_curse",
+    "deepseeksenchant:anti_glyph_curse",
+    "deepseeksenchant:robbery",
+    "deepseeksenchant:giant_growth",
+    "deepseeksenchant:regurgitation",
+    "deepseeksenchant:dimensional_lock",
+    "deepseeksenchant:deepdarkscall",
+    "deepseeksenchant:land_swimmer",
+    "deepseeksenchant:elder_guardian_disturbance",
+    "deepseeksenchant:fragile",
+    "deepseeksenchant:broken_arrow",
+    "deepseeksenchant:lure_mob"
+  ]
+}

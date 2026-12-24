@@ -1,43 +1,44 @@
 package com.playymcmc007.DeepSeeksEnchant.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class EnchantmentToggleConfig {
-    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
-    public static final ForgeConfigSpec SPEC;
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    public static final ModConfigSpec SPEC;
 
-    public static ForgeConfigSpec.BooleanValue SPLIT_ENABLED;
-    public static ForgeConfigSpec.BooleanValue SNIPE_ENABLED;
-    public static ForgeConfigSpec.BooleanValue CHAOS_DAMAGE_ENABLED;
-    public static ForgeConfigSpec.BooleanValue PURE_ENABLED;
-    public static ForgeConfigSpec.BooleanValue DDR_ENABLED;
-    public static ForgeConfigSpec.BooleanValue BERSERK_CHOP_ENABLED;
-    public static ForgeConfigSpec.BooleanValue OMNIGUARD_ENABLED;
-    public static ForgeConfigSpec.BooleanValue ADVBLESSING_ENABLED;
-    public static ForgeConfigSpec.BooleanValue MODBLESSING_ENABLED;
-    public static ForgeConfigSpec.BooleanValue TIMEBLESSING_ENABLED;
-    public static ForgeConfigSpec.BooleanValue GRENADIER_ENABLED;
-    public static ForgeConfigSpec.BooleanValue BLOOD_FEEDING_ENABLED;
-    public static ForgeConfigSpec.BooleanValue IRON_HEAD_ENABLED;
-    public static ForgeConfigSpec.BooleanValue ILLITERACY_ENABLED;
-    public static ForgeConfigSpec.BooleanValue VISUAL_IMPAIRMENT_ENABLED;
-    public static ForgeConfigSpec.BooleanValue STRANGE_NOISES_ENABLED;
-    public static ForgeConfigSpec.BooleanValue ANTI_GLYPH_ENABLED;
-    public static ForgeConfigSpec.BooleanValue ROBBERY_ENABLED;
-    public static ForgeConfigSpec.BooleanValue GIANT_GROWTH_ENABLED;
-    public static ForgeConfigSpec.BooleanValue REGURGITATION_ENABLED;
-    public static ForgeConfigSpec.BooleanValue DIMENSIONAL_LOCK_ENABLED;
-    public static ForgeConfigSpec.BooleanValue DEEPDARKSCALL_ENABLED;
-    public static ForgeConfigSpec.BooleanValue LAND_SWIMMER_ENABLED;
-    public static ForgeConfigSpec.BooleanValue ELDER_GUARDIAN_DISTURBANCE_ENABLED;
-    public static ForgeConfigSpec.BooleanValue DISGUISE_AND_DECEPTION_ENABLED;
-    public static ForgeConfigSpec.BooleanValue FRAGILE_ENABLED;
-    public static ForgeConfigSpec.BooleanValue BROKEN_ARROW_ENABLED;
-    public static ForgeConfigSpec.BooleanValue LURE_MOD_ENABLED;
+    public static ModConfigSpec.BooleanValue SPLIT_ENABLED;
+    public static ModConfigSpec.BooleanValue SNIPE_ENABLED;
+    public static ModConfigSpec.BooleanValue CHAOS_DAMAGE_ENABLED;
+    public static ModConfigSpec.BooleanValue PURE_ENABLED;
+    public static ModConfigSpec.BooleanValue DDR_ENABLED;
+    public static ModConfigSpec.BooleanValue BERSERK_CHOP_ENABLED;
+    public static ModConfigSpec.BooleanValue OMNIGUARD_ENABLED;
+    public static ModConfigSpec.BooleanValue ADVBLESSING_ENABLED;
+    public static ModConfigSpec.BooleanValue MODBLESSING_ENABLED;
+    public static ModConfigSpec.BooleanValue TIMEBLESSING_ENABLED;
+    public static ModConfigSpec.BooleanValue GRENADIER_ENABLED;
+    public static ModConfigSpec.BooleanValue BLOOD_FEEDING_ENABLED;
+    public static ModConfigSpec.BooleanValue IRON_HEAD_ENABLED;
+    public static ModConfigSpec.BooleanValue ILLITERACY_ENABLED;
+    public static ModConfigSpec.BooleanValue VISUAL_IMPAIRMENT_ENABLED;
+    public static ModConfigSpec.BooleanValue STRANGE_NOISES_ENABLED;
+    public static ModConfigSpec.BooleanValue ANTI_GLYPH_ENABLED;
+    public static ModConfigSpec.BooleanValue ROBBERY_ENABLED;
+    public static ModConfigSpec.BooleanValue GIANT_GROWTH_ENABLED;
+    public static ModConfigSpec.BooleanValue REGURGITATION_ENABLED;
+    public static ModConfigSpec.BooleanValue DIMENSIONAL_LOCK_ENABLED;
+    public static ModConfigSpec.BooleanValue DEEPDARKSCALL_ENABLED;
+    public static ModConfigSpec.BooleanValue LAND_SWIMMER_ENABLED;
+    public static ModConfigSpec.BooleanValue ELDER_GUARDIAN_DISTURBANCE_ENABLED;
+    public static ModConfigSpec.BooleanValue DISGUISE_AND_DECEPTION_ENABLED;
+    public static ModConfigSpec.BooleanValue FRAGILE_ENABLED;
+    public static ModConfigSpec.BooleanValue BROKEN_ARROW_ENABLED;
+    public static ModConfigSpec.BooleanValue LURE_MOD_ENABLED;
 
     static {
         BUILDER.translation("config.deepseeksenchant.enchantments").push("enchantments");
@@ -129,12 +130,16 @@ public class EnchantmentToggleConfig {
         SPEC = BUILDER.build();
     }
 
-    public static void init() {
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC, "deepseeksenchant/enchantments.toml");
+    public static void init(ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.COMMON, SPEC, "deepseeksenchant/enchantments.toml");
     }
 
-    public static boolean isEnabled(RegistryObject<Enchantment> enchantment) {
-        String path = enchantment.getId().getPath();
+    /** 附魔已改为数据驱动，这里用注册键的路径来判断开关。 */
+    public static boolean isEnabled(ResourceKey<Enchantment> enchantment) {
+        return isEnabled(enchantment.location().getPath());
+    }
+
+    public static boolean isEnabled(String path) {
         return switch (path) {
             case "split" -> SPLIT_ENABLED.get();
             case "snipe" -> SNIPE_ENABLED.get();

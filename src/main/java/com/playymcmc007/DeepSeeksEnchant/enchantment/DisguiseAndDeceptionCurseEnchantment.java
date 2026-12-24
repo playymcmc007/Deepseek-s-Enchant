@@ -1,77 +1,22 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
-import com.playymcmc007.DeepSeeksEnchant.util.EnchantmentDisguiseHelper;
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.item.component.Unbreakable;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
-public class DisguiseAndDeceptionCurseEnchantment extends Enchantment {
-    public DisguiseAndDeceptionCurseEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.BREAKABLE,
-                new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
-                        EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                        EquipmentSlot.LEGS, EquipmentSlot.FEET});
-    }
+public final class DisguiseAndDeceptionCurseEnchantment {
 
-    @Override
-    public int getMinCost(int level) {
-        return 25;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return 50;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 1;
-    }
-
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
-
-    @Override
-    public boolean isTradeable() {
-        return false;
-    }
-
-    @Override
-    public boolean isDiscoverable() {
-        return false;
-    }
-
-    @Override
-    public boolean isCurse() {
-        return true;
-    }
-
-    @Override
-    public Component getFullname(int level) {
-        boolean showOriginal = !EnchantmentToggleConfig.DISGUISE_AND_DECEPTION_ENABLED.get();
-        return EnchantmentDisguiseHelper.getDisguisedName(
-                super.getFullname(level),
-                level,
-                showOriginal
-        );
-    }
-
-    @Mod.EventBusSubscriber
+    @EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
     public static class EventHandler {
         @SubscribeEvent
         public static void onItemUsed(PlayerEvent.BreakSpeed event) {
@@ -85,7 +30,7 @@ public class DisguiseAndDeceptionCurseEnchantment extends Enchantment {
         }
 
         @SubscribeEvent
-        public static void onEntityHurt(LivingDamageEvent event) {
+        public static void onEntityHurt(LivingDamageEvent.Post event) {
             if (!EnchantmentToggleConfig.DISGUISE_AND_DECEPTION_ENABLED.get()) {
                 return;
             }
@@ -113,7 +58,7 @@ public class DisguiseAndDeceptionCurseEnchantment extends Enchantment {
         private static void checkDurabilityAndReveal(ItemStack stack, LivingEntity entity) {
             if (stack == null || stack.isEmpty()) return;
 
-            if (!EnchantmentHelper.getEnchantments(stack).containsKey(ModEnchantments.DISGUISE_AND_DECEPTION.get())) return;
+            if (!ModEnchantments.has(stack, ModEnchantments.DISGUISE_AND_DECEPTION)) return;
 
             if (stack.isDamageableItem() && stack.getDamageValue() > 0) {
                 revealCurse(stack, entity);
@@ -121,15 +66,19 @@ public class DisguiseAndDeceptionCurseEnchantment extends Enchantment {
         }
 
         private static void revealCurse(ItemStack stack, LivingEntity entity) {
-            if (stack.hasTag()) {
-                CompoundTag tag = stack.getTag().copy();
+            // 1.21 中物品数据由数据组件承载，这里对应旧版的 setTag(null)：清空自定义数据与附魔
+            if (stack.has(DataComponents.CUSTOM_DATA) || stack.has(DataComponents.CUSTOM_NAME)
+                    || stack.has(DataComponents.ENCHANTMENTS) || stack.has(DataComponents.STORED_ENCHANTMENTS)) {
                 int damage = stack.getDamageValue();
-                boolean unbreakable = tag.getBoolean("Unbreakable");
-                stack.setTag(null);
+                boolean unbreakable = stack.has(DataComponents.UNBREAKABLE);
+                stack.remove(DataComponents.CUSTOM_DATA);
+                stack.remove(DataComponents.CUSTOM_NAME);
+                stack.remove(DataComponents.ENCHANTMENTS);
+                stack.remove(DataComponents.STORED_ENCHANTMENTS);
                 if (stack.isDamageableItem()) {
                     stack.setDamageValue(damage);
                     if (unbreakable) {
-                        stack.getOrCreateTag().putBoolean("Unbreakable", true);
+                        stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
                     }
                 }
             }
@@ -141,7 +90,8 @@ public class DisguiseAndDeceptionCurseEnchantment extends Enchantment {
                         true
                 );
             }
-            stack.setHoverName(Component.translatable("message.deepseeksenchant.deception.name").withStyle(ChatFormatting.RED));
+            stack.set(DataComponents.CUSTOM_NAME,
+                    Component.translatable("message.deepseeksenchant.deception.name").withStyle(ChatFormatting.RED));
         }
     }
 }

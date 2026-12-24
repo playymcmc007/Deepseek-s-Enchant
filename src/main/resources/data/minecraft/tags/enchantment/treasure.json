@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "deepseeksenchant:split",
+    "deepseeksenchant:snipe",
+    "deepseeksenchant:chaos_damage",
+    "deepseeksenchant:pure_chaos_damage",
+    "deepseeksenchant:berserk_chop",
+    "deepseeksenchant:omniguard",
+    "deepseeksenchant:advancements_blessing",
+    "deepseeksenchant:mod_blessing",
+    "deepseeksenchant:time_blessing",
+    "deepseeksenchant:blood_feeding",
+    "deepseeksenchant:illiteracy_curse",
+    "deepseeksenchant:visual_impairment_curse",
+    "deepseeksenchant:giant_growth",
+    "deepseeksenchant:regurgitation",
+    "deepseeksenchant:dimensional_lock",
+    "deepseeksenchant:deepdarkscall",
+    "deepseeksenchant:disguise_and_deception_curse",
+    "deepseeksenchant:fragile"
+  ]
+}

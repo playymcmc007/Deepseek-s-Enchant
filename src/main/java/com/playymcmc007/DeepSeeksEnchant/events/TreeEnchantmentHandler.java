@@ -13,18 +13,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-import java.util.Map;
-import java.util.stream.Collectors;
-
-@Mod.EventBusSubscriber
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
 public class TreeEnchantmentHandler {
     private static final int BONE_MEAL_COST = 64;
 
@@ -36,7 +31,7 @@ public class TreeEnchantmentHandler {
         Player player = event.getEntity();
         ItemStack shears = player.getMainHandItem();
 
-        if (shears.getEnchantmentLevel(ModEnchantments.GIANT_GROWTH.get()) <= 0) {
+        if (ModEnchantments.level(shears, ModEnchantments.GIANT_GROWTH) <= 0) {
             return;
         }
 
@@ -78,12 +73,8 @@ public class TreeEnchantmentHandler {
             feature.generateWithMaterials(level, pos, log, leaves, level.getRandom());
 
             if (!player.isCreative()) {
-                EnchantmentHelper.setEnchantments(
-                        EnchantmentHelper.getEnchantments(shears).entrySet().stream()
-                                .filter(e -> e.getKey() != ModEnchantments.GIANT_GROWTH.get())
-                                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
-                        shears
-                );
+                // 1.21 不再有 EnchantmentHelper#setEnchantments，直接移除该附魔
+                ModEnchantments.remove(shears, ModEnchantments.GIANT_GROWTH);
             }
         }
         player.addEffect(new MobEffectInstance(

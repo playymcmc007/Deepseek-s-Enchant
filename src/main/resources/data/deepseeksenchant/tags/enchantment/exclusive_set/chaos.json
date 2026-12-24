@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "deepseeksenchant:snipe",
+    "deepseeksenchant:chaos_damage",
+    "deepseeksenchant:pure_chaos_damage",
+    "#minecraft:exclusive_set/damage"
+  ]
+}

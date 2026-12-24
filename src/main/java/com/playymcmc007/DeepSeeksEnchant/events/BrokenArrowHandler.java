@@ -1,15 +1,18 @@
 package com.playymcmc007.DeepSeeksEnchant.events;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import com.playymcmc007.DeepSeeksEnchant.enchantment.ModEnchantments;
+import com.playymcmc007.DeepSeeksEnchant.util.StackData;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import net.minecraftforge.event.entity.player.ArrowLooseEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 
-@Mod.EventBusSubscriber
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
 public class BrokenArrowHandler {
 
     @SubscribeEvent
@@ -20,7 +23,7 @@ public class BrokenArrowHandler {
             return;
         }
         if (!weapon.isEmpty() && (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem)) {
-            int level = weapon.getEnchantmentLevel(ModEnchantments.BROKEN_ARROW.get());
+            int level = ModEnchantments.level(weapon, ModEnchantments.BROKEN_ARROW);
             if (level > 0) {
                 if (player.getRandom().nextFloat() < 0.25f * level) {
                     event.setCanceled(true);
@@ -43,10 +46,14 @@ public class BrokenArrowHandler {
 
     private static void clearCrossbowState(ItemStack crossbow) {
         if (crossbow.getItem() instanceof CrossbowItem) {
-            crossbow.getOrCreateTag().remove("Charged");
-            crossbow.getOrCreateTag().remove("ChargedProjectiles");
-            crossbow.getOrCreateTag().remove("projectile_id");
-            crossbow.getOrCreateTag().remove("projectile_count");
+            // 1.21 弩的装填状态改由数据组件保存
+            crossbow.remove(DataComponents.CHARGED_PROJECTILES);
+            StackData.update(crossbow, tag -> {
+                tag.remove("Charged");
+                tag.remove("ChargedProjectiles");
+                tag.remove("projectile_id");
+                tag.remove("projectile_count");
+            });
         }
     }
 
