@@ -1,6 +1,9 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.Cat;
@@ -8,49 +11,21 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.event.AnvilUpdateEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-public class BloodFeedingEnchantment extends Enchantment {
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class BloodFeedingEnchantment {
 
-    public BloodFeedingEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.BREAKABLE, new EquipmentSlot[]{});
+    private BloodFeedingEnchantment() {
     }
 
-    @Override
-    public int getMinCost(int level) {
-        return 30;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return 60;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 1;
-    }
-
-    @Override
-    public boolean canEnchant(ItemStack stack) {
-        return stack.getItem() == Items.POTION;
-    }
-
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
     @SubscribeEvent
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
-        if (event.getLeft().getEnchantmentLevel(ModEnchantments.BLOOD_FEEDING.get()) > 0 ||
-                event.getRight().getEnchantmentLevel(ModEnchantments.BLOOD_FEEDING.get()) > 0) {
+        if (ModEnchantments.level(event.getLeft(), ModEnchantments.BLOOD_FEEDING) > 0 ||
+                ModEnchantments.level(event.getRight(), ModEnchantments.BLOOD_FEEDING) > 0) {
             event.setCanceled(true);
         }
     }
@@ -92,7 +67,7 @@ public class BloodFeedingEnchantment extends Enchantment {
         }
     }
 
-    @Mod.EventBusSubscriber
+    @EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
     public static class BloodFeedingEvents {
         @SubscribeEvent
         public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
@@ -106,7 +81,7 @@ public class BloodFeedingEnchantment extends Enchantment {
                 event.setCanceled(true);
                 return;
             }
-            if (stack.getEnchantmentLevel(ModEnchantments.BLOOD_FEEDING.get()) > 0 &&
+            if (ModEnchantments.level(stack, ModEnchantments.BLOOD_FEEDING) > 0 &&
                     target instanceof LivingEntity livingTarget) {
 
                 boolean force = player.isShiftKeyDown();

@@ -33,8 +33,8 @@ public class GiantTreeCommand {
                         .executes(context -> {
                             BlockPos pos = BlockPos.containing(context.getSource().getPosition());
                             return generateCustomTree(context.getSource(), pos,
-                                    new ResourceLocation("minecraft", "oak_log"),
-                                    new ResourceLocation("minecraft", "oak_leaves"),
+                                    ResourceLocation.fromNamespaceAndPath("minecraft", "oak_log"),
+                                    ResourceLocation.fromNamespaceAndPath("minecraft", "oak_leaves"),
                                     100);
                         })
                         .then(Commands.argument("trunkBlock", ResourceLocationArgument.id())

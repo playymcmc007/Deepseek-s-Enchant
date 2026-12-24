@@ -1,68 +1,107 @@
 plugins {
-    id 'eclipse'
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.148'
     id 'idea'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-version = '1.2.0'
-group = 'com.playymcmc007.DeepSeeksEnchant'
-archivesBaseName = 'DeepSeeksEnchant'
-sourceCompatibility = targetCompatibility = JavaVersion.VERSION_21
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-    manifest {
-        attributes([
-                "MixinConfigs": "deepseeksenchant.mixins.json",
-                "FMLAT": "accesstransformer.cfg",
-                "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",
-                "TweakOrder": 0,
-                "FMLCorePluginContainsFMLMod": "true"
-        ])
-    }
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
 }
 
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+version = mod_version
+group = mod_group_id
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("**/*.bbmodel")
+    exclude("src/generated/**/.cache")
+}
+
+repositories.clear()
+repositories {
+    // 优先使用 ForgeCDN 镜像，国内直连速度快于 maven.neoforged.net
+    maven {
+        url = "https://neoforged.forgecdn.net/releases"
+    }
+    maven {
+        url = "https://neoforged.forgecdn.net/mojang-meta"
+    }
+    maven {
+        url = "https://libraries.minecraft.net/"
+    }
+    maven {
+        url = "https://maven.neoforged.net/releases"
+    }
+    maven {
+        url = "https://maven.aliyun.com/repository/public/"
+    }
+    mavenCentral()
+}
+
+base {
+    archivesName = mod_id
+}
+
+// 1.21.1 的 Minecraft 运行在 Java 21 上，模组也应以 Java 21 为目标
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
 
     runs {
         client {
-            workingDirectory project.file('run')
-            mods {
-                DeepSeeksEnchant {
-                    source sourceSets.main
-                }
-            }
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            jvmArg '-Xmx8G'
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
         }
     }
 }
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-repositories {
-    maven {
-        url "https://cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
+dependencies {
+    // 无额外模组依赖；Mixin 由 NeoForge 内置支持，通过 neoforge.mods.toml 的 [[mixins]] 声明
+}
+
+tasks.named('jar') {
+    from(files('LICENSE')) {
+        into 'META-INF'
     }
 }
-dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    implementation 'org.spongepowered:mixin:0.8.5'
-    testAnnotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    annotationProcessor 'net.minecraftforge:eventbus:6.0.3'
-}
-mixin {
-    config "mixins.deepseeksenchant.json"
-    add sourceSets.main, "deepseeksenchant.refmap.json"
-}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.withType(ProcessResources).configureEach {
+    filteringCharset = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
 }

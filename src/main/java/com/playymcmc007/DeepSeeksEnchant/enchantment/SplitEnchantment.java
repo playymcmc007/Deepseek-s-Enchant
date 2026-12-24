@@ -1,51 +1,39 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.*;
-@Mod.EventBusSubscriber
-public class SplitEnchantment extends Enchantment {
+
+/**
+ * 分裂：主手武器专属，最高 III 级，仅作为宝藏附魔出现。
+ * 1.21.1 起附魔改为数据驱动，等级、代价、宝藏属性等由
+ * data/deepseeksenchant/enchantment/split.json 描述。
+ */
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class SplitEnchantment {
     private static final Map<UUID, List<SplitTarget>> PLAYER_TARGETS = new WeakHashMap<>();
     private static final Map<UUID, Integer> PLAYER_TIMERS = new WeakHashMap<>();
-    public SplitEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-    }
-    @Override
-    public int getMinCost(int level) {
-        return 20 + (level - 1) * 2;
-    }
-    @Override
-    public int getMaxCost(int level) {
-        return getMinCost(level) + 2;
-    }
-    @Override
-    public int getMaxLevel() {
-        return 3;
-    }
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
-    @Override
-    public boolean isTradeable() {
-        return false;
+
+    /** 1.21 已移除 Enchantment#doPostAttack，改由攻击事件驱动，逻辑保持不变。 */
+    @SubscribeEvent
+    public static void onAttack(AttackEntityEvent event) {
+        int level = ModEnchantments.level(event.getEntity().getMainHandItem(), ModEnchantments.SPLIT);
+        if (level <= 0) {
+            return;
+        }
+        doPostAttack(event.getEntity(), event.getTarget(), level);
     }
 
-    @Override
-    public boolean isDiscoverable() {
-        return false;
-    }
-    @Override
-    public void doPostAttack(LivingEntity attacker, Entity target, int level) {
+    public static void doPostAttack(LivingEntity attacker, Entity target, int level) {
         if (!EnchantmentToggleConfig.SPLIT_ENABLED.get()) {
             return;
         }
@@ -71,20 +59,21 @@ public class SplitEnchantment extends Enchantment {
         return newEntity;
     }
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (!EnchantmentToggleConfig.SPLIT_ENABLED.get()) {
-            PLAYER_TARGETS.remove(event.player.getUUID());
-            PLAYER_TIMERS.remove(event.player.getUUID());
+            PLAYER_TARGETS.remove(player.getUUID());
+            PLAYER_TIMERS.remove(player.getUUID());
             return;
         }
-        if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide) {
-            UUID playerId = event.player.getUUID();
+        if (!player.level().isClientSide) {
+            UUID playerId = player.getUUID();
             if (PLAYER_TIMERS.containsKey(playerId)) {
                 int timer = PLAYER_TIMERS.get(playerId);
                 if (timer <= 0) {
                     List<SplitTarget> targets = PLAYER_TARGETS.getOrDefault(playerId, new ArrayList<>());
                     List<SplitTarget> newTargets = new ArrayList<>();
-                    int level = event.player.getMainHandItem().getEnchantmentLevel(ModEnchantments.SPLIT.get());
+                    int level = ModEnchantments.level(player.getMainHandItem(), ModEnchantments.SPLIT);
                     for (SplitTarget splitTarget : targets) {
                         LivingEntity target = splitTarget.entity();
                         boolean hasSplit = splitTarget.hasSplit();
@@ -93,7 +82,7 @@ public class SplitEnchantment extends Enchantment {
                                 for (int i = 0; i < 2; i++) {
                                     LivingEntity newEntity = createEntityWithNBT(target);
                                     if (newEntity != null) {
-                                        event.player.level().addFreshEntity(newEntity);
+                                        player.level().addFreshEntity(newEntity);
                                         newTargets.add(new SplitTarget(newEntity, false));
                                     }
                                 }

@@ -1,26 +1,25 @@
 package com.playymcmc007.DeepSeeksEnchant.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class ChaosDamageConfig {
-    private static ForgeConfigSpec.BooleanValue showDamageMessages;
-    private static ForgeConfigSpec configSpec;
+    private static ModConfigSpec.BooleanValue showDamageMessages;
+    private static ModConfigSpec configSpec;
 
-    public static void init() {
-        ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
-        BUILDER.translation("config.deepseeksenchant.chaos_damage")
+    public static void init(ModContainer modContainer) {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        builder.translation("config.deepseeksenchant.chaos_damage")
                 .push("chaos_damage");
-        showDamageMessages = BUILDER.translation("config.deepseeksenchant.chaos_damage.showDamageMessages")
-                .comment(("The damage type dealt is displayed in the chat box."))
+        showDamageMessages = builder.translation("config.deepseeksenchant.chaos_damage.showDamageMessages")
+                .comment("The damage type dealt is displayed in the chat box.")
                 .define("showDamageMessages", true);
 
+        builder.pop();
+        configSpec = builder.build();
 
-        BUILDER.pop();
-        configSpec = BUILDER.build();
-
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, configSpec);
+        modContainer.registerConfig(ModConfig.Type.COMMON, configSpec);
     }
 
     public static boolean shouldShowDamageMessages() {

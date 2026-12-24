@@ -1,60 +1,41 @@
 package com.playymcmc007.DeepSeeksEnchant.item;
 
+import com.playymcmc007.DeepSeeksEnchant.util.StackData;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.food.FoodProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
+/**
+ * 反刍食物：1.21 里食物的数值来自 DataComponents.FOOD，因此不再覆写 getFoodProperties，
+ * 而是在生成物品时把“原食物的一半营养/饱和度”写进组件，这里只负责显示来源提示。
+ */
 public class RegurgitatedFoodItem extends Item {
+    /** 记录来源物品 ID 的自定义数据键。 */
+    public static final String SOURCE_ITEM_KEY = "SourceItem";
+
     public RegurgitatedFoodItem(Properties properties) {
         super(properties);
     }
 
-    private static final FoodProperties DEFAULT_FOOD = new FoodProperties.Builder()
-            .nutrition(0)
-            .saturationMod(0)
-            .alwaysEat()
-            .build();
-
     @Override
-    public @Nullable FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity entity) {
-        CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains("OriginalFood")) {
-            ItemStack originalFood = ItemStack.of(tag.getCompound("OriginalFood"));
-            FoodProperties originalProps = originalFood.getFoodProperties(entity);
-            if (originalProps != null) {
-                return new FoodProperties.Builder()
-                        .nutrition(Math.max(0, originalProps.getNutrition() / 2))
-                        .saturationMod(Math.max(0, originalProps.getSaturationModifier() / 2))
-                        .alwaysEat()
-                        .build();
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        CompoundTag tag = StackData.get(stack);
+        if (tag.contains(SOURCE_ITEM_KEY)) {
+            ResourceLocation id = ResourceLocation.tryParse(tag.getString(SOURCE_ITEM_KEY));
+            Item source = id == null ? null : BuiltInRegistries.ITEM.get(id);
+            if (source != null) {
+                tooltip.add(Component.translatable("tooltip.deepseeksenchant.regurgitated_food.source",
+                        Component.translatable(source.getDescriptionId())));
+                return;
             }
         }
-        return DEFAULT_FOOD;
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
-        CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains("OriginalFood")) {
-            ItemStack originalFood = ItemStack.of(tag.getCompound("OriginalFood"));
-            tooltip.add(Component.translatable("tooltip.deepseeksenchant.regurgitated_food.source",
-                    originalFood.getHoverName()));
-
-        } else {
-            tooltip.add(Component.translatable("tooltip.deepseeksenchant.regurgitated_food.invalid"));
-        }
-    }
-    @Override
-    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
-        return super.finishUsingItem(stack, level, entity);
+        tooltip.add(Component.translatable("tooltip.deepseeksenchant.regurgitated_food.invalid"));
     }
 }

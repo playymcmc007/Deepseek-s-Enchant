@@ -1,69 +1,116 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
-public class ModEnchantments {
-    public static final DeferredRegister<Enchantment> ENCHANTMENTS =
-            DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, "deepseeksenchant");
+/**
+ * 1.21.1 中附魔已改为数据驱动：附魔本体由 data/deepseeksenchant/enchantment/*.json 定义，
+ * 这里只保留每个附魔的注册键（ResourceKey），供事件逻辑引用。
+ */
+public final class ModEnchantments {
+    public static final ResourceKey<Enchantment> SPLIT = key("split");
+    public static final ResourceKey<Enchantment> SNIPE = key("snipe");
+    public static final ResourceKey<Enchantment> CHAOS_DAMAGE = key("chaos_damage");
+    public static final ResourceKey<Enchantment> PURE = key("pure_chaos_damage");
+    public static final ResourceKey<Enchantment> DDR = key("dance_dance_revolution");
+    public static final ResourceKey<Enchantment> BERSERK_CHOP = key("berserk_chop");
+    public static final ResourceKey<Enchantment> OMNIGUARD = key("omniguard");
+    public static final ResourceKey<Enchantment> ADVBLESSING = key("advancements_blessing");
+    public static final ResourceKey<Enchantment> MODBLESSING = key("mod_blessing");
+    public static final ResourceKey<Enchantment> TIMEBLESSING = key("time_blessing");
+    public static final ResourceKey<Enchantment> GRENADIER = key("grenadier");
+    public static final ResourceKey<Enchantment> BLOOD_FEEDING = key("blood_feeding");
+    public static final ResourceKey<Enchantment> IRON_HEAD = key("iron_head");
+    public static final ResourceKey<Enchantment> ILLITERACY = key("illiteracy_curse");
+    public static final ResourceKey<Enchantment> VISUAL_IMPAIRMENT = key("visual_impairment_curse");
+    public static final ResourceKey<Enchantment> STRANGE_NOISES_CURSE = key("strange_noises_curse");
+    public static final ResourceKey<Enchantment> ANTI_GLYPH = key("anti_glyph_curse");
+    public static final ResourceKey<Enchantment> ROBBERY = key("robbery");
+    public static final ResourceKey<Enchantment> GIANT_GROWTH = key("giant_growth");
+    public static final ResourceKey<Enchantment> REGURGITATION = key("regurgitation");
+    public static final ResourceKey<Enchantment> DIMENSIONAL_LOCK = key("dimensional_lock");
+    public static final ResourceKey<Enchantment> DEEPDARKSCALL = key("deepdarkscall");
+    public static final ResourceKey<Enchantment> LAND_SWIMMER = key("land_swimmer");
+    public static final ResourceKey<Enchantment> ELDER_GUARDIAN_DISTURBANCE = key("elder_guardian_disturbance");
+    public static final ResourceKey<Enchantment> DISGUISE_AND_DECEPTION = key("disguise_and_deception_curse");
+    public static final ResourceKey<Enchantment> FRAGILE = key("fragile");
+    public static final ResourceKey<Enchantment> BROKEN_ARROW = key("broken_arrow");
+    public static final ResourceKey<Enchantment> LURE_MOB = key("lure_mob");
 
-    public static final RegistryObject<Enchantment> SPLIT = ENCHANTMENTS.register("split",
-            SplitEnchantment::new);
-    public static final RegistryObject<Enchantment> SNIPE = ENCHANTMENTS.register("snipe",
-            SnipeEnchantment::new);
-    public static final RegistryObject<Enchantment> CHAOS_DAMAGE = ENCHANTMENTS.register("chaos_damage",
-            ChaosDamageEnchantment::new);
-    public static final RegistryObject<Enchantment> PURE = ENCHANTMENTS.register("pure_chaos_damage",
-            PureChaosDamageEnchantment::new);
-    public static final RegistryObject<Enchantment> DDR = ENCHANTMENTS.register("dance_dance_revolution",
-            Dance_Dance_RevolutionEnchantment::new);
-    public static final RegistryObject<Enchantment> BERSERK_CHOP = ENCHANTMENTS.register("berserk_chop",
-            Berserk_ChopEnchantment::new);
-    public static final RegistryObject<Enchantment> OMNIGUARD = ENCHANTMENTS.register("omniguard",
-            OmniGuardEnchantment::new);
-    public static final RegistryObject<Enchantment> ADVBLESSING = ENCHANTMENTS.register("advancements_blessing",
-            AdvancementsBlessingEnchantment::new);
-    public static final RegistryObject<Enchantment> MODBLESSING = ENCHANTMENTS.register("mod_blessing",
-            ModBlessingEnchantment::new);
-    public static final RegistryObject<Enchantment> TIMEBLESSING = ENCHANTMENTS.register("time_blessing",
-            TimeBlessingEnchantment::new);
-    public static final RegistryObject<Enchantment> GRENADIER = ENCHANTMENTS.register("grenadier",
-            GrenadierEnchantment::new);
-    public static final RegistryObject<Enchantment> BLOOD_FEEDING = ENCHANTMENTS.register("blood_feeding",
-            BloodFeedingEnchantment::new);
-    public static final RegistryObject<Enchantment> IRON_HEAD = ENCHANTMENTS.register("iron_head",
-            IronHeadEnchantment::new);
-    public static final RegistryObject<Enchantment> ILLITERACY = ENCHANTMENTS.register("illiteracy_curse",
-            IlliteracyCurseEnchantment::new);
-    public static final RegistryObject<Enchantment> VISUAL_IMPAIRMENT = ENCHANTMENTS.register("visual_impairment_curse",
-            VisualImpairmentCurseEnchantment::new);
-    public static final RegistryObject<Enchantment> STRANGE_NOISES_CURSE = ENCHANTMENTS.register("strange_noises_curse",
-            StrangeNoisesCurseEnchantment::new);
-    public static final RegistryObject<Enchantment> ANTI_GLYPH = ENCHANTMENTS.register("anti_glyph_curse",
-            AntiGlyphCurseEnchantment::new);
+    private ModEnchantments() {
+    }
 
-    public static final RegistryObject<Enchantment> ROBBERY = ENCHANTMENTS.register("robbery",
-            RobberyEnchantment::new);
-    public static final RegistryObject<Enchantment> GIANT_GROWTH = ENCHANTMENTS.register("giant_growth",
-            GiantGrowthEnchantment::new);
-    public static final RegistryObject<Enchantment> REGURGITATION = ENCHANTMENTS.register("regurgitation",
-            RegurgitationEnchantment::new);
-    public static final RegistryObject<Enchantment> DIMENSIONAL_LOCK = ENCHANTMENTS.register("dimensional_lock",
-            DimensionalLockEnchantment::new);
-    public static final RegistryObject<Enchantment> DEEPDARKSCALL = ENCHANTMENTS.register("deepdarkscall",
-            DeepdarksCallEnchantment::new);
-    public static final RegistryObject<Enchantment> LAND_SWIMMER = ENCHANTMENTS.register("land_swimmer",
-            LandSwimmerEnchantment::new);
-    public static final RegistryObject<Enchantment> ELDER_GUARDIAN_DISTURBANCE = ENCHANTMENTS.register("elder_guardian_disturbance",
-            ElderGuardianDisturbanceEnchantment::new);
-    public static final RegistryObject<Enchantment> DISGUISE_AND_DECEPTION = ENCHANTMENTS.register("disguise_and_deception_curse",
-            DisguiseAndDeceptionCurseEnchantment::new);
-    public static final RegistryObject<Enchantment> FRAGILE = ENCHANTMENTS.register("fragile",
-            FragileEnchantment::new);
-    public static final RegistryObject<Enchantment> BROKEN_ARROW = ENCHANTMENTS.register("broken_arrow",
-            BrokenArrowEnchantment::new);
-    public static final RegistryObject<Enchantment> LURE_MOB = ENCHANTMENTS.register("lure_mob",
-            LureMobEnchantment::new);
+    public static ResourceKey<Enchantment> key(String name) {
+        return ResourceKey.create(Registries.ENCHANTMENT,
+                ResourceLocation.fromNamespaceAndPath(DeepSeeksEnchant.MOD_ID, name));
+    }
+
+    /** 读取物品上的附魔等级；附魔书存放在 STORED_ENCHANTMENTS 组件里，需要一并检查。 */
+    public static int level(ItemStack stack, ResourceKey<Enchantment> enchantment) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        int level = level(stack, enchantment, DataComponents.ENCHANTMENTS);
+        if (level > 0) {
+            return level;
+        }
+        return level(stack, enchantment, DataComponents.STORED_ENCHANTMENTS);
+    }
+
+    private static int level(ItemStack stack, ResourceKey<Enchantment> enchantment,
+                             DataComponentType<ItemEnchantments> componentType) {
+        ItemEnchantments enchantments = stack.getOrDefault(componentType, ItemEnchantments.EMPTY);
+        for (Object2IntMap.Entry<Holder<Enchantment>> entry : enchantments.entrySet()) {
+            if (entry.getKey().unwrapKey().filter(enchantment::equals).isPresent()) {
+                return entry.getIntValue();
+            }
+        }
+        return 0;
+    }
+
+    public static boolean has(ItemStack stack, ResourceKey<Enchantment> enchantment) {
+        return level(stack, enchantment) > 0;
+    }
+
+    /** 移除物品上的指定附魔（1.21 没有 ItemStack#getEnchantmentLevel，也没有 EnchantmentHelper#setEnchantments）。 */
+    public static void remove(ItemStack stack, ResourceKey<Enchantment> enchantment) {
+        remove(stack, enchantment, DataComponents.ENCHANTMENTS);
+        remove(stack, enchantment, DataComponents.STORED_ENCHANTMENTS);
+    }
+
+    private static void remove(ItemStack stack, ResourceKey<Enchantment> enchantment,
+                               DataComponentType<ItemEnchantments> componentType) {
+        ItemEnchantments current = stack.getOrDefault(componentType, ItemEnchantments.EMPTY);
+        if (current.isEmpty()) {
+            return;
+        }
+        ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(current);
+        for (Holder<Enchantment> holder : current.keySet()) {
+            if (holder.unwrapKey().filter(enchantment::equals).isPresent()) {
+                mutable.set(holder, 0);
+            }
+        }
+        stack.set(componentType, mutable.toImmutable());
+    }
+
+    /** 给附魔书写入附魔（生成物品时使用）。 */
+    public static void setStored(RegistryAccess registries, ItemStack stack,
+                                 ResourceKey<Enchantment> enchantment, int enchantmentLevel) {
+        registries.registryOrThrow(Registries.ENCHANTMENT).getHolder(enchantment).ifPresent(holder -> {
+            ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(
+                    stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY));
+            mutable.set(holder, enchantmentLevel);
+            stack.set(DataComponents.STORED_ENCHANTMENTS, mutable.toImmutable());
+        });
+    }
 }

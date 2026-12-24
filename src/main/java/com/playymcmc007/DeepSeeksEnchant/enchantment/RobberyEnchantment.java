@@ -2,14 +2,11 @@ package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -17,36 +14,22 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 import java.util.List;
 
-public class RobberyEnchantment extends Enchantment {
-    public RobberyEnchantment() {
-        super(Rarity.RARE, EnchantmentCategory.CROSSBOW, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-    }
-
-    @Override
-    public int getMinCost(int level) {
-        return 15 + (level - 1) * 9;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return super.getMinCost(level) + 50;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 3;
-    }
-
+/**
+ * 抢劫：弩专属，最高 III 级。
+ * 1.21.1 起附魔改为数据驱动，等级、代价、适用物品等由
+ * data/deepseeksenchant/enchantment/robbery.json 描述，这里只保留击杀逻辑。
+ */
+public final class RobberyEnchantment {
     public static void handleVillagerKill(LootParams params, ItemStack weapon) {
         if (!EnchantmentToggleConfig.ROBBERY_ENABLED.get()) {
             return;
         }
         if (!(params.getParameter(LootContextParams.THIS_ENTITY) instanceof Villager killedVillager) ||
-                !(params.getParameter(LootContextParams.KILLER_ENTITY) instanceof Player player)) {
+                !(params.getParameter(LootContextParams.ATTACKING_ENTITY) instanceof Player player)) {
             return;
         }
 
-        int level = weapon.getEnchantmentLevel(ModEnchantments.ROBBERY.get());
+        int level = ModEnchantments.level(weapon, ModEnchantments.ROBBERY);
         if (level <= 0) return;
 
         int luckLevel = player.getEffect(MobEffects.LUCK) != null ?

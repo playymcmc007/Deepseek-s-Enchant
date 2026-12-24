@@ -7,15 +7,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.util.RandomSource;
-import net.minecraftforge.registries.ForgeRegistries;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 public class GenerateDeceptionItem extends Item {
     public GenerateDeceptionItem(Properties properties) {
@@ -28,11 +20,9 @@ public class GenerateDeceptionItem extends Item {
 
         if (!world.isClientSide) {
             ItemStack enchantedBook = new ItemStack(Items.ENCHANTED_BOOK);
-
-            EnchantmentHelper.setEnchantments(
-                    Map.of(ModEnchantments.DISGUISE_AND_DECEPTION.get(), 1),
-                    enchantedBook
-            );
+            // 1.21 附魔书的附魔存放在 STORED_ENCHANTMENTS 组件里
+            ModEnchantments.setStored(world.registryAccess(), enchantedBook,
+                    ModEnchantments.DISGUISE_AND_DECEPTION, 1);
 
             if (!player.getInventory().add(enchantedBook)) {
                 player.drop(enchantedBook, false);

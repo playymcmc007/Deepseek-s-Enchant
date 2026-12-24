@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 public class ServerEvents {
     public static void handleRegurgitation(ServerPlayer player) {
         ItemStack chestArmor = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (chestArmor.getEnchantmentLevel(ModEnchantments.REGURGITATION.get()) > 0) {
+        if (ModEnchantments.has(chestArmor, ModEnchantments.REGURGITATION)) {
             RegurgitationHandler.regurgitate(player);
         }
     }

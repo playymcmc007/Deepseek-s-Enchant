@@ -1,31 +1,36 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-public class LureMobEnchantment extends Enchantment {
+/**
+ * 诱惑生物：船专属，最高 III 级。
+ * 1.21.1 起附魔改为数据驱动，等级、代价、可附着物品等由
+ * data/deepseeksenchant/enchantment/lure_mob.json 描述，这里只保留船的吸附逻辑。
+ */
+public final class LureMobEnchantment {
 
     public static final Map<Integer, Integer> ENCHANTED_BOATS = new ConcurrentHashMap<>();
 
@@ -33,48 +38,7 @@ public class LureMobEnchantment extends Enchantment {
 
     private static final int MAX_BOAT_PASSENGERS = 2;
 
-    public LureMobEnchantment() {
-        super(Rarity.RARE, EnchantmentCategory.VANISHABLE, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
-    }
-
-    @Override
-    public int getMinCost(int level) {
-        return 15 + (level - 1) * 9;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return super.getMinCost(level) + 50;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 3;
-    }
-
-    @Override
-    public boolean canEnchant(ItemStack stack) {
-        return stack.getItem() instanceof net.minecraft.world.item.BoatItem;
-    }
-
-    @Override
-    public boolean canApplyAtEnchantingTable(ItemStack stack) {
-        return false;
-    }
-
-    @Override
-    public boolean isAllowedOnBooks() {
-        return true;
-    }
-
-    @Override
-    public boolean isDiscoverable() {
-        return true;
-    }
-
-    @Override
-    public boolean isTradeable() {
-        return true;
+    private LureMobEnchantment() {
     }
 
     public static void addEnchantedBoat(Boat boat, int level) {
@@ -99,7 +63,7 @@ public class LureMobEnchantment extends Enchantment {
         Entity entity = level.getEntity(boatId);
 
         if (entity instanceof Boat boat) {
-            if (boat.isAlive() && !boat.isRemoved() && boat.isAddedToWorld()) {
+            if (boat.isAlive() && !boat.isRemoved()) {
                 return Optional.of(boat);
             }
         }
@@ -119,10 +83,10 @@ public class LureMobEnchantment extends Enchantment {
             return false;
         }
         return stack.getItem() instanceof net.minecraft.world.item.BoatItem &&
-                stack.getEnchantmentLevel(ModEnchantments.LURE_MOB.get()) > 0;
+                ModEnchantments.level(stack, ModEnchantments.LURE_MOB) > 0;
     }
 
-    @Mod.EventBusSubscriber(modid = "deepseeksenchant", bus = Mod.EventBusSubscriber.Bus.FORGE)
+    @EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
     public static class LureMobEnchantmentEventHandler {
 
         private static long lastCleanupTime = 0;
@@ -167,7 +131,7 @@ public class LureMobEnchantment extends Enchantment {
                 for (Player player : nearbyPlayers) {
                     ItemStack recentBoatItem = RECENT_BOAT_ITEMS.get(player.getUUID());
                     if (recentBoatItem != null && recentBoatItem.getItem() instanceof net.minecraft.world.item.BoatItem) {
-                        int enchantLevel = recentBoatItem.getEnchantmentLevel(ModEnchantments.LURE_MOB.get());
+                        int enchantLevel = ModEnchantments.level(recentBoatItem, ModEnchantments.LURE_MOB);
                         if (enchantLevel > 0) {
                             addEnchantedBoat(boat, enchantLevel);
                             RECENT_BOAT_ITEMS.remove(player.getUUID());
@@ -180,7 +144,7 @@ public class LureMobEnchantment extends Enchantment {
                     ItemStack offHand = player.getOffhandItem();
 
                     if (checkItemForEnchantment(mainHand)) {
-                        int enchantLevel = mainHand.getEnchantmentLevel(ModEnchantments.LURE_MOB.get());
+                        int enchantLevel = ModEnchantments.level(mainHand, ModEnchantments.LURE_MOB);
                         if (enchantLevel > 0) {
                             addEnchantedBoat(boat, enchantLevel);
                             foundEnchantment = true;
@@ -189,7 +153,7 @@ public class LureMobEnchantment extends Enchantment {
                     }
 
                     if (checkItemForEnchantment(offHand)) {
-                        int enchantLevel = offHand.getEnchantmentLevel(ModEnchantments.LURE_MOB.get());
+                        int enchantLevel = ModEnchantments.level(offHand, ModEnchantments.LURE_MOB);
                         if (enchantLevel > 0) {
                             addEnchantedBoat(boat, enchantLevel);
                             foundEnchantment = true;
@@ -207,7 +171,7 @@ public class LureMobEnchantment extends Enchantment {
         }
 
         @SubscribeEvent
-        public static void onWorldTick(TickEvent.LevelTickEvent event) {
+        public static void onWorldTick(LevelTickEvent.Post event) {
             if (!EnchantmentToggleConfig.LURE_MOD_ENABLED.get()) {
                 // 如果附魔被禁用，清空所有数据
                 if (!ENCHANTED_BOATS.isEmpty()) {
@@ -215,9 +179,8 @@ public class LureMobEnchantment extends Enchantment {
                 }
                 return;
             }
-            if (event.phase != TickEvent.Phase.END) return;
 
-            Level level = event.level;
+            Level level = event.getLevel();
             if (level.isClientSide()) return;
 
             if (level.getGameTime() % 60 != 0) return;
@@ -272,20 +235,16 @@ public class LureMobEnchantment extends Enchantment {
         }
 
         @SubscribeEvent
-        public static void onServerTick(TickEvent.ServerTickEvent event) {
-            if (event.phase != TickEvent.Phase.END) return;
-
+        public static void onServerTick(ServerTickEvent.Post event) {
             long currentTime = System.currentTimeMillis();
             if (currentTime - lastCleanupTime > 30000) {
-                int before = RECENT_BOAT_ITEMS.size();
                 RECENT_BOAT_ITEMS.entrySet().removeIf(entry -> entry.getValue().isEmpty());
-                int after = RECENT_BOAT_ITEMS.size();
                 lastCleanupTime = currentTime;
             }
         }
 
         @SubscribeEvent
-        public static void onServerStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
+        public static void onServerStarting(ServerStartingEvent event) {
             ENCHANTED_BOATS.clear();
             RECENT_BOAT_ITEMS.clear();
         }

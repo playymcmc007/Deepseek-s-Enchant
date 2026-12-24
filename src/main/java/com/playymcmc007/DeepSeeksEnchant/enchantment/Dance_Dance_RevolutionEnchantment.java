@@ -1,48 +1,36 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.network.chat.Component;
-import net.minecraft.ChatFormatting;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.*;
 
-@Mod.EventBusSubscriber
-public class Dance_Dance_RevolutionEnchantment extends Enchantment {
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class Dance_Dance_RevolutionEnchantment {
     private static final Map<UUID, DDRComboData> PLAYER_COMBOS = new WeakHashMap<>();
     private static final int BASE_TICKS = 60;
     private static final int TICK_DECREMENT = 5;
 
-    public Dance_Dance_RevolutionEnchantment() {
-        super(Rarity.RARE, EnchantmentCategory.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
+    private Dance_Dance_RevolutionEnchantment() {
     }
 
-    @Override
-    public int getMinCost(int level) {
-        return 25;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return getMinCost(level) + 20;
-    }
     private static class DDRComboData {
         int level = 0;
         List<DDRDirection> sequence = new ArrayList<>();
@@ -100,14 +88,14 @@ public class Dance_Dance_RevolutionEnchantment extends Enchantment {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!EnchantmentToggleConfig.DDR_ENABLED.get()) {
-            PLAYER_COMBOS.remove(event.player.getUUID());
+            PLAYER_COMBOS.remove(event.getEntity().getUUID());
             return;
         }
-        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) return;
+        if (event.getEntity().level().isClientSide) return;
 
-        Player player = event.player;
+        Player player = event.getEntity();
         ItemStack mainHand = player.getMainHandItem();
         UUID playerId = player.getUUID();
 
@@ -196,7 +184,7 @@ public class Dance_Dance_RevolutionEnchantment extends Enchantment {
     }
 
     @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingHurt(LivingDamageEvent.Pre event) {
         if (!EnchantmentToggleConfig.DDR_ENABLED.get()) {
             return;
         }
@@ -204,7 +192,7 @@ public class Dance_Dance_RevolutionEnchantment extends Enchantment {
 
         DDRComboData combo = PLAYER_COMBOS.get(player.getUUID());
         if (combo != null && combo.active && combo.level > 1) {
-            event.setAmount(event.getAmount() * combo.getDamageMultiplier());
+            event.setNewDamage(event.getNewDamage() * combo.getDamageMultiplier());
             playClientSound(
                     player,
                     SoundEvents.NOTE_BLOCK_BELL.value(),
@@ -216,7 +204,7 @@ public class Dance_Dance_RevolutionEnchantment extends Enchantment {
     }
 
     private static boolean hasEnchantment(ItemStack stack) {
-        return stack.getEnchantmentLevel(ModEnchantments.DDR.get()) > 0;
+        return ModEnchantments.level(stack, ModEnchantments.DDR) > 0;
     }
 
     private static void displayDDRInfo(Player player, DDRComboData combo) {

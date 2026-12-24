@@ -1,52 +1,41 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.TickEvent.PlayerTickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-public class IronHeadEnchantment extends Enchantment {
+/**
+ * 铁头功：头盔专属，最高 V 级。
+ * 1.21.1 起附魔改为数据驱动，等级、代价、稀有度等由
+ * data/deepseeksenchant/enchantment/iron_head.json 描述，这里只保留撞方块的事件逻辑。
+ */
+public final class IronHeadEnchantment {
     private static final AABB HEAD_AABB_TEMPLATE = new AABB(-0.3, -0.2, -0.3, 0.3, 0.2, 0.3);
-    public IronHeadEnchantment() {
-        super(Rarity.UNCOMMON, EnchantmentCategory.ARMOR_HEAD, new EquipmentSlot[]{EquipmentSlot.HEAD});
+
+    private IronHeadEnchantment() {
     }
 
-    @Override
-    public int getMinCost(int enchantmentLevel) {
-        return 5 + 5 * (enchantmentLevel - 1);
-    }
-
-    @Override
-    public int getMaxCost(int enchantmentLevel) {
-        return super.getMinCost(enchantmentLevel) + 30;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 5;
-    }
-
-    @Mod.EventBusSubscriber
+    @EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
     public static class IronHeadHandler {
         private static final int COOLDOWN_TICKS = 5; // 撞击冷却时间
 
         @SubscribeEvent
-        public static void onPlayerTick(PlayerTickEvent event) {
+        public static void onPlayerTick(PlayerTickEvent.Post event) {
             if (!EnchantmentToggleConfig.IRON_HEAD_ENABLED.get()) {
                 return;
             }
-            Player player = event.player;
+            Player player = event.getEntity();
             Level world = player.level();
 
             BlockPos headPos = BlockPos.containing(
@@ -58,7 +47,7 @@ public class IronHeadEnchantment extends Enchantment {
             BlockState targetState = world.getBlockState(targetPos);
 
             if (targetState.isAir() ||
-                    player.getItemBySlot(EquipmentSlot.HEAD).getEnchantmentLevel(ModEnchantments.IRON_HEAD.get()) <= 0) {
+                    ModEnchantments.level(player.getItemBySlot(EquipmentSlot.HEAD), ModEnchantments.IRON_HEAD) <= 0) {
                 return;
             }
 
@@ -68,7 +57,7 @@ public class IronHeadEnchantment extends Enchantment {
                     headAABB.intersects(new AABB(targetPos));
 
             if (isColliding) {
-                int level = player.getItemBySlot(EquipmentSlot.HEAD).getEnchantmentLevel(ModEnchantments.IRON_HEAD.get());
+                int level = ModEnchantments.level(player.getItemBySlot(EquipmentSlot.HEAD), ModEnchantments.IRON_HEAD);
 
                 if (canBreakBlock(targetState, world, targetPos, level)) {
 

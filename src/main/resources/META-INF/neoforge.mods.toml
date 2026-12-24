@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="deepseeksenchant"
+version="1.2.0"
+displayName="DeepSeek的附魔"
+authors="playymcmc007, DeepSeek, Emberstar"
+credits="原版作者 playymcmc007（附魔创意与原始实现）。本 1.21.1 NeoForge 版为获得授权的第三方移植，现已停止维护。Original mod by playymcmc007; this 1.21.1 NeoForge port is unofficial fan work and is unmaintained."
+description='''
+一些由 DeepSeek 辅助制作的奇思妙想的附魔。本版本为 1.21.1 NeoForge 移植版，已停止维护。
+'''
+logoFile="assets/deepseeksenchant/icon.png"
+
+# NeoForge 1.21.1 通过 [[mixins]] 声明 Mixin 配置（无需 refmap）
+[[mixins]]
+config="deepseeksenchant.mixins.json"
+
+[[dependencies.deepseeksenchant]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.deepseeksenchant]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"

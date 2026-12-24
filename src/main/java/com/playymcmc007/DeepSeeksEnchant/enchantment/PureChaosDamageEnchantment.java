@@ -1,5 +1,6 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
+import com.playymcmc007.DeepSeeksEnchant.DeepSeeksEnchant;
 import com.playymcmc007.DeepSeeksEnchant.config.ChaosDamageConfig;
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
 import net.minecraft.core.RegistryAccess;
@@ -11,18 +12,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.List;
 import java.util.Random;
 
-public class PureChaosDamageEnchantment extends Enchantment {
+/**
+ * 纯混乱伤害：武器专属，最高 II 级，宝藏附魔。
+ * 1.21.1 起附魔改为数据驱动，等级、代价、稀有度与互斥关系等由
+ * data/deepseeksenchant/enchantment/pure_chaos_damage.json 描述，这里只保留命中后的伤害逻辑。
+ */
+@EventBusSubscriber(modid = DeepSeeksEnchant.MOD_ID)
+public final class PureChaosDamageEnchantment {
     private static final Random RANDOM = new Random();
 
     private static final ResourceKey<DamageType>[] CURATED_VANILLA_TYPES = new ResourceKey[] {
@@ -72,46 +78,31 @@ public class PureChaosDamageEnchantment extends Enchantment {
             DamageTypes.WITHER_SKULL
     };
 
-    public PureChaosDamageEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.WEAPON, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
+    private PureChaosDamageEnchantment() {
     }
 
-    @Override
-    public int getMinCost(int level) {
-        return 30 + (level - 1) * 15;
-    }
-
-    @Override
-    public int getMaxCost(int level) {
-        return getMinCost(level) + 20;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 2;
-    }
-
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
-
-    @Override
-    protected boolean checkCompatibility(Enchantment other) {
-        if (other.equals(new ResourceLocation("deepseeksenchant", "snipe"))
-        || other.equals(new ResourceLocation("deepseeksenchant", "chaos_damage")
-        )) {
-            return false;
-        }
-        return super.checkCompatibility(other);
-    }
-    @Override
-    public void doPostAttack(LivingEntity attacker, Entity target, int enchantLevel) {
+    @SubscribeEvent
+    public static void onLivingDamagePost(LivingDamageEvent.Post event) {
         if (!EnchantmentToggleConfig.PURE_ENABLED.get()) {
             return;
         }
-        if (!(target instanceof LivingEntity livingTarget)) return;
-        if (attacker.level().isClientSide) return;
+        // 原 doPostAttack 在目标已经被命中后触发，这里用 LivingDamageEvent.Post 对应同一时机；
+        // 放在 Post 而不是 LivingIncomingDamageEvent，是为了让追加的伤害先经过无敌帧判定，避免事件递归。
+        DamageSource source = event.getSource();
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker)) {
+            return;
+        }
+        LivingEntity livingTarget = event.getEntity();
+        if (attacker == livingTarget) {
+            return;
+        }
+        if (attacker.level().isClientSide) {
+            return;
+        }
+        int enchantLevel = ModEnchantments.level(attacker.getMainHandItem(), ModEnchantments.PURE);
+        if (enchantLevel <= 0) {
+            return;
+        }
 
         ResourceKey<DamageType> damageType = (enchantLevel == 1)
                 ? getRandomVanillaType()
@@ -124,11 +115,11 @@ public class PureChaosDamageEnchantment extends Enchantment {
             sendDamageMessage(player, damageType, damageAmount);
         }
     }
-    private float getAttackDamage(LivingEntity entity) {
+    private static float getAttackDamage(LivingEntity entity) {
         return (float)entity.getAttributeValue(Attributes.ATTACK_DAMAGE);
     }
 
-    private void sendDamageMessage(ServerPlayer player, ResourceKey<DamageType> type, float damage) {
+    private static void sendDamageMessage(ServerPlayer player, ResourceKey<DamageType> type, float damage) {
         ResourceLocation typeId = type.location();
         String namespace = typeId.getNamespace();
         String path = typeId.getPath();
@@ -148,11 +139,11 @@ public class PureChaosDamageEnchantment extends Enchantment {
         player.sendSystemMessage(Component.literal(message));
     }
 
-    private ResourceKey<DamageType> getRandomVanillaType() {
+    private static ResourceKey<DamageType> getRandomVanillaType() {
         return CURATED_VANILLA_TYPES[RANDOM.nextInt(CURATED_VANILLA_TYPES.length)];
     }
 
-    private ResourceKey<DamageType> getRandomGlobalType(RegistryAccess access) {
+    private static ResourceKey<DamageType> getRandomGlobalType(RegistryAccess access) {
         List<ResourceKey<DamageType>> allTypes = access.registryOrThrow(Registries.DAMAGE_TYPE)
                 .registryKeySet()
                 .stream()
@@ -160,11 +151,13 @@ public class PureChaosDamageEnchantment extends Enchantment {
         return allTypes.get(RANDOM.nextInt(allTypes.size()));
     }
 
-    private DamageSource createDamageSource(Level level, LivingEntity attacker, ResourceKey<DamageType> type) {
+    private static DamageSource createDamageSource(Level level, LivingEntity attacker, ResourceKey<DamageType> type) {
         return new DamageSource(
                 level.registryAccess()
                         .registryOrThrow(Registries.DAMAGE_TYPE)
                         .getHolderOrThrow(type),
+                // directEntity 传 null：该伤害是间接伤害，避免再次命中本监听器造成递归
+                null,
                 attacker
         );
     }

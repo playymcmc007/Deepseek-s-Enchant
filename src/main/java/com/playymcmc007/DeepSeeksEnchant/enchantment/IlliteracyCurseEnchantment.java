@@ -1,36 +1,12 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
+/**
+ * 未识字诅咒：头盔专属，最高 I 级，诅咒附魔。
+ * 1.21.1 起附魔改为数据驱动，等级、代价、稀有度、诅咒与适用槽位等全部由
+ * data/deepseeksenchant/enchantment/illiteracy_curse.json 描述，这里不再保留附魔本体。
+ */
+public final class IlliteracyCurseEnchantment {
 
-public class IlliteracyCurseEnchantment extends Enchantment {
-    public IlliteracyCurseEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.ARMOR_HEAD, new EquipmentSlot[]{EquipmentSlot.HEAD});
-    }
-
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
-
-    @Override
-    public boolean isCurse() {
-        return true;
-    }
-
-    @Override
-    public int getMinCost(int enchantmentLevel) {
-        return 25;
-    }
-
-    @Override
-    public int getMaxCost(int enchantmentLevel) {
-        return 50;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 1;
+    private IlliteracyCurseEnchantment() {
     }
 }

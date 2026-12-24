@@ -1,11 +1,8 @@
 package com.playymcmc007.DeepSeeksEnchant.enchantment;
 
 import com.playymcmc007.DeepSeeksEnchant.config.EnchantmentToggleConfig;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.warden.AngerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
 import net.minecraft.world.level.block.SculkShriekerBlock;
 import net.minecraft.world.level.block.entity.SculkShriekerBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -14,32 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.monster.warden.Warden;
 
-public class DeepdarksCallEnchantment extends Enchantment {
+public final class DeepdarksCallEnchantment {
     private static final int DETECTION_RANGE = 49;
-
-    public DeepdarksCallEnchantment() {
-        super(Rarity.VERY_RARE, EnchantmentCategory.ARMOR_LEGS, new EquipmentSlot[]{EquipmentSlot.LEGS});
-    }
-
-    @Override
-    public int getMinCost(int enchantmentLevel) {
-        return 30;
-    }
-
-    @Override
-    public int getMaxCost(int enchantmentLevel) {
-        return 60;
-    }
-
-    @Override
-    public int getMaxLevel() {
-        return 1;
-    }
-
-    @Override
-    public boolean isTreasureOnly() {
-        return true;
-    }
 
     public static void onPlayerMove(Player player, Level level) {
         if (!EnchantmentToggleConfig.DEEPDARKSCALL_ENABLED.get()) {
@@ -47,7 +20,7 @@ public class DeepdarksCallEnchantment extends Enchantment {
         }
         if (level.isClientSide) return;
 
-        if (player.getInventory().getArmor(1).getEnchantmentLevel(ModEnchantments.DEEPDARKSCALL.get()) > 0) {
+        if (ModEnchantments.level(player.getInventory().getArmor(1), ModEnchantments.DEEPDARKSCALL) > 0) {
             angerNearbyWardens(player, level, DETECTION_RANGE);
 
             activateNearbySculkShriekers(player, level);
