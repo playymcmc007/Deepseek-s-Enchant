@@ -1,3 +1,5 @@
+**此移植版本及以下原说明文件由[Emberstar1201](https://github.com/Emberstar1201)提供并进行合并。————playymcmc007**
+
 # Deepseek's Enchant — NeoForge 1.21.1 移植版
 
 > **重要声明：我不是原作者。**
